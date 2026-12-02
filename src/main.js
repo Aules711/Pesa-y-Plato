@@ -130,6 +130,7 @@ function applyDoc(id, v){
   else if (id==="sports") S.sports = v?.list || [];
   else if (id==="sportcoach") S.scoach = v?.plans || {};
   else if (id==="races") S.races = v?.list || [];
+  else if (id==="xlplan") S.xlplan = v?.weeks ? v : null;
   else if (id==="injuries"){ S.injuries = v?.list || []; S.injConsent = !!v?.consent; }
   else if (id==="zones") S.zones = v?.map || {};
 }
@@ -203,7 +204,7 @@ async function loadAll(){
   const rows = []; for (let from = 0;; from += 1000){
     const { data, error } = await sb.from("docs").select("id,data").order("id").range(from, from+999);
     if (error) throw error; rows.push(...data); if (data.length < 1000) break; }
-  Object.assign(S, {injuries:[], injConsent:false, races:[], zones:{}, scoach:{}, sports:[], fast:null, strava:null, garmin:null, whoop:null, aiplan:null, plan:{}, planDates:null, workouts:[], diary:{}, foods:[], routines:[], exlib:[], body:{}, media:{}, health:{days:{}, wos:[]}, settings:{kcal:2200,p:140,c:230,f:70,days:4,rest:90,stepGoal:10000,addEx:false}, active:null});
+  Object.assign(S, {injuries:[], injConsent:false, xlplan:null, races:[], zones:{}, scoach:{}, sports:[], fast:null, strava:null, garmin:null, whoop:null, aiplan:null, plan:{}, planDates:null, workouts:[], diary:{}, foods:[], routines:[], exlib:[], body:{}, media:{}, health:{days:{}, wos:[]}, settings:{kcal:2200,p:140,c:230,f:70,days:4,rest:90,stepGoal:10000,addEx:false}, active:null});
   for (const r of rows) applyDoc(r.id, r.data);
   activeLoaded = true;
 }
@@ -2829,7 +2830,7 @@ document.addEventListener("change", async e => {
   else if (t.id==="impH" && t.files?.[0]){ parseHealthFile(t.files[0]); }
   else if (t.id==="stAddEx"){ await put("settings", {...S.settings, addEx:t.checked}); }
   else if (t.id==="gAddEx" || t.id==="gSteps"){ await put("settings", {...S.settings, addEx:$("gAddEx").checked, stepGoal:Math.max(0,parseNum($("gSteps").value))||10000}); }
-  else if (t.type==="file" && !["exVid","studyFile","platePhoto","scanPhoto"].includes(t.id) && t.files?.[0]){ const f = t.files[0]; const text = await f.text();
+  else if (t.type==="file" && !["exVid","studyFile","platePhoto","scanPhoto","xlFile"].includes(t.id) && t.files?.[0]){ const f = t.files[0]; const text = await f.text();
     importState = t.id==="impW" ? importWorkoutsCSV(text, f.name) : t.id==="impF" ? importFoodCSV(text, f.name) : importJSON(text, f.name);
     closeSheet(); tab = "profile"; profSec = "io";
     render(); document.querySelector(".imp")?.scrollIntoView({block:"center"}); }
@@ -2857,7 +2858,7 @@ function checkHash(){
   if (m[1]==="garmin" && m[2]==="ok") applyDoc("garmin", {connected:true, list:[], synced:Date.now()});
   if (m[2]==="ok") confetti(); render(); }
 window.addEventListener("hashchange", checkHash);
-spInit({ S, esc, fmt, fmtMin, clock, addDays, parseDay, today, iso, dayLabel, weekStart, put, render: () => render(), openSheet, closeSheet, $, allActs, trkStart, sportName, SPORT_ICO, actLine, kcalFor, sportKg: () => sportKg(), confetti });
+spInit({ S, esc, fmt, fmtMin, clock, addDays, parseDay, today, iso, dayLabel, weekStart, put, del, render: () => render(), openSheet, closeSheet, $, allActs, trkStart, sportName, SPORT_ICO, actLine, kcalFor, sportKg: () => sportKg(), confetti });
 init();
 })();
 

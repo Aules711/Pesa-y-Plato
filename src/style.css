@@ -1146,3 +1146,29 @@ nav.tabbar{background:var(--nav);border:0;border-radius:24px;padding:8px;box-sha
 .wh-st small{font-size:12px;color:var(--muted)}.wh-st small.pos{color:var(--ok)}.wh-st small.neg{color:var(--danger)}
 .wc{width:100%;height:auto;display:block}.wc-t{font-size:15px;font-weight:700;fill:var(--ink)}.wc-x{font-size:15px;fill:var(--muted)}
 @media (prefers-reduced-motion:reduce){.wr-fg{transition:none}}
+
+/* ================= Plan importado de Excel ================= */
+.xl-intro,.xl-head{gap:8px}
+.xl-up{position:relative;cursor:pointer;text-align:center}
+.xl-head small{display:block}
+.xl-goal{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:16px;background:var(--surface2)}
+.xl-gh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.xl-gh small{color:var(--muted)}
+.xl-v{align-self:flex-start;font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px}
+.xl-v.ok{background:var(--chip-f);color:var(--ok)}.xl-v.amb{background:var(--chip-c);color:var(--warn)}.xl-v.hard{background:#FFE1E0;color:var(--danger)}.xl-v.info{background:var(--chip-p)}
+.xl-goal textarea{min-height:56px}
+.xl-w summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer;list-style:none}
+.xl-w summary::-webkit-details-marker{display:none}
+.xl-ph{font-style:normal;font-size:11.5px;color:var(--muted)}.xl-km{font-size:13px;color:var(--muted)}.xl-km .neg{color:var(--danger)}
+.xl-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.xl-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 4px;border-radius:12px;font:inherit;color:var(--ink);cursor:pointer}
+.xl-row.hoy{background:var(--accent-soft)}
+.xl-dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:800}
+.xl-row.ok .xl-dot{background:var(--ok);border-color:var(--ok);color:#fff}.xl-row.warn .xl-dot{background:var(--warn);border-color:var(--warn);color:#fff}.xl-row.miss .xl-dot{background:var(--danger);border-color:var(--danger);color:#fff}
+.xl-t{flex:1;font-size:13.5px;line-height:1.35}
+.xl-sc{flex:none;font-weight:800;font-size:13px;background:var(--surface2);border-radius:8px;padding:2px 7px}
+.xl-z{display:flex;flex-direction:column;gap:6px;margin-top:8px;font-size:13.5px}.xl-z i{color:var(--accent);font-style:normal}
+.xl-today{display:flex;flex-direction:column;gap:6px;text-align:left;border:0;width:100%;font:inherit;color:var(--ink);cursor:pointer}
+.xl-k{font-size:12px;font-weight:700;color:var(--muted)}
+.xl-ev{font-size:13px;font-weight:600}.xl-ev.ok{color:var(--ok)}.xl-ev.warn{color:var(--warn)}.xl-ev.miss{color:var(--danger)}
+.xl-ev.big{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--surface2)}
+.xl-ev.big b{font-size:28px;font-weight:800}

@@ -1,8 +1,9 @@
 // BEINGHEALTHY · Cada deporte como una app propia: Hoy, Plan, Calendario, Carreras y Datos (resumen, estadísticas y zonas).
 import { COACH, DAY_N, TIPS, makeCoachPlan, adaptWeek, goalFromRace, goalName, describeEnd, raceReq, insertRaces, raceMinutes, raceEffortKm } from "./coach.js";
 
+import { xlInit, xlSection, xlToday, xlAction } from "./xlplan.js";
 let C = null;                                   // utilidades de main.js
-export function spInit(ctx) { C = ctx; }
+export function spInit(ctx) { C = ctx; xlInit(ctx); }
 
 export const SP_COLOR = { run: "#FF6B35", trail: "#3FA34D", bike: "#E9A825", swim: "#2FA4E7", hike: "#A1785C", padel: "#1FB5A3", tennis: "#9DBA2A", football: "#2E9E5B", basket: "#F07B2B", boxing: "#E5383B" };
 const TYPES = { run: ["run"], trail: ["trail"], bike: ["bike", "mtb"], swim: ["swim", "swimow"], hike: ["hike", "walk"], padel: ["padel"], tennis: ["tennis"], football: ["football"], basket: ["basket"], boxing: ["boxing"] };
@@ -204,7 +205,7 @@ function vHoy(k) {
   const ws = C.weekStart(today()), wActs = actsOf(k).filter((a) => a.day >= ws), wMin = wActs.reduce((a, x) => a + (+x.dur || 0), 0) / 60, wKm = wActs.reduce((a, x) => a + (+x.km || 0), 0);
   const cw = P ? curWeek(P) : -1, wPlan = P?.weeks[cw]?.sessions.length || 0, wDone = P?.weeks[cw] ? P.weeks[cw].sessions.filter((_, i) => isDone(k, cw, i)).length : 0;
   const last = actsOf(k).slice(0, 4);
-  return `${nr ? `<button class="card sp-race-cd" data-act="sp-tab" data-t="races"><span class="sp-cd"><b>${daysTo(nr.date)}</b><small>días</small></span><span><small class="note">Próxima ${RACE_W(k).one}</small><b>${esc(nr.name)}</b><small class="note">${C.dayLabel(nr.date)}${nr.km ? ` · ${km2(nr.km)} km` : ""}${nr.elev ? ` · ${nr.elev} m+` : ""}</small></span></button>` : ""}
+  return `${k === "run" ? xlToday() : ""}${nr ? `<button class="card sp-race-cd" data-act="sp-tab" data-t="races"><span class="sp-cd"><b>${daysTo(nr.date)}</b><small>días</small></span><span><small class="note">Próxima ${RACE_W(k).one}</small><b>${esc(nr.name)}</b><small class="note">${C.dayLabel(nr.date)}${nr.km ? ` · ${km2(nr.km)} km` : ""}${nr.elev ? ` · ${nr.elev} m+` : ""}</small></span></button>` : ""}
   ${(() => { const la = actsOf(k)[0]; if (!la || la.day < addDays(today(), -3)) return ""; const R = analyze(la); if (!R) return "";
     return `<button class="card sp-last" data-act="ana-open" data-id="${esc(la.id)}"><span class="sp-sc big">${String(R.score).replace(".", ",")}</span><span class="n"><small class="note">Último entreno${la.src === "garmin" ? " · Garmin" : ""} · ${C.dayLabel(la.day)}</small><b>${esc(la.name || C.sportName(la.type))} · ${la.km ? kmTxt(k, la.km) : fmtMin(la.dur)}</b><small class="note">${R.good.length} cosa${R.good.length === 1 ? "" : "s"} bien · ${R.imp.length} a mejorar · Ver análisis completo</small></span><span class="prof-ch" aria-hidden="true">›</span></button>`; })()}
   ${goalCard(k)}
@@ -496,6 +497,7 @@ export async function zSave(k) {
 /* ---------- acciones ---------- */
 export function spAction(act, el, k) {
   const d = el.dataset;
+  if (act.startsWith("sp-xl-")) return xlAction(act, el);
   switch (act) {
     case "sp-lvl": { const pbs = readPbs(), box = C.$("pbOut"); if (!pbs) { box.innerHTML = "Pon al menos una marca (por ejemplo 10 km en 48:30)."; box.hidden = false; return true; }
       const L = levelFromPbs(pbs); box.innerHTML = levelHtml(L, k); box.hidden = false;
@@ -792,7 +794,7 @@ export function openAnalysis(id) {
 function vPlanAll(k) {
   const up = racesOf(k).filter((r) => r.date >= C.today()).sort((a, b) => a.date < b.date ? -1 : 1);
   const tg = (v, l) => `<button data-act="sp-month" data-v="${v}" aria-pressed="${!!st.month === (v === "1")}">${l}</button>`;
-  return `${up.length ? `<h2 class="sp-h2">Próximas carreras</h2>${up.map((r) => raceRow(k, r)).join("")}` : ""}
+  return `${k === "run" ? xlSection() : ""}${up.length ? `<h2 class="sp-h2">Próximas carreras</h2>${up.map((r) => raceRow(k, r)).join("")}` : ""}
     <button class="btn ghost" data-act="sp-race-new">+ ${RACE_W(k).add}</button>
     ${C.S.scoach?.[k] && !st.edit ? `<div class="seg sp-seg sm">${tg("0", "Semanas")}${tg("1", "Mes")}</div>` : ""}
     ${st.month && C.S.scoach?.[k] && !st.edit ? vCal(k) : vPlan(k)}`;
