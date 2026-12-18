@@ -5,6 +5,7 @@ import { makePlan, swapMeal, PLANNER_FOODS, planConflicts, avoidLabels } from ".
 import { fileText, parsePlan, parseStudy, EXTRA_FOODS } from "./planparse.js";
 import { SPORT_LIST, SPORT, kcalFor, pace, speed, newTrack, elapsed, addPoint, markGap, packRoute, makeMap, drawRoute, hereMarker, fitRoute } from "./sport.js";
 import { MORE_FOODS } from "./foods.js";
+import { EXD, LVL, TEMPLATES } from "./gymlib.js";
 import { COACH as SPC } from "./coach.js";
 import { spInit, spView, spAction, spEnter, spSubtitle, todayFor, kmTxt, injAction, openAnalysis, openInjuries, isDone as spIsDone, setDone as spSetDone, SP_COLOR } from "./sportapp.js";
 import { TIERS, STD, tierOf, kgFor, repsFor, isBW, exerciseRanks, muscleRanks, GYM_MUSCLES, bodyMap, badge, suggest, makeGymPlan, NEW_LIB } from "./gym.js";
@@ -585,7 +586,10 @@ function viewGym(){
       <button class="iconb" data-act="edit-routine" data-id="${esc(r.id)}" aria-label="Editar rutina">✎</button></div>
       <div class="rx">${r.exercises.map(e=>esc(e.name)).join(", ")||"Sin ejercicios"}</div>
       <button class="btn soft" data-act="start-routine" data-id="${esc(r.id)}">Empezar rutina</button></div>`).join("");
-  return `${hero}${nextCard}${map}
+  const examples = `<div class="card gx-ex"><div class="top"><h2>Ejemplos para empezar</h2><button class="link" data-act="exlib-open">Ejercicios ›</button></div>
+    <div class="tpl-row">${TEMPLATES.map(t=>`<button class="tpl" data-act="tpl-open" data-id="${t.id}"><b>${esc(t.name)}</b><small>${esc(t.sub)}</small><span class="note">${t.ex.length} ejercicios</span></button>`).join("")}</div>
+    <button class="btn soft" data-act="exlib-open">📚 Biblioteca de ejercicios con explicación</button></div>`;
+  return `${hero}${nextCard}${examples}${map}
   <div class="grid2"><button class="btn block" data-act="start-empty">+ Entreno vacío</button><button class="btn ghost block" data-act="open-lib">Mis ejercicios</button></div>
   ${(()=>{ const n = unreviewed().length; return n ? `<div class="card"><h3>${n} ejercicio${n>1?"s":""} importado${n>1?"s":""} por revisar</h3><p class="note">Ponles nombre en español, su grupo muscular y tu vídeo.</p><button class="btn soft" data-act="open-lib">Revisar</button></div>` : ""; })()}
   ${ranks}
@@ -1823,6 +1827,25 @@ function pickerConfirm(){
   else { routineDraft.exercises.push(...c.sel.map(n=>({name:n, sets:3}))); openRoutineEditor(); }
 }
 
+/* --- ejemplos: rutinas para copiar y biblioteca de ejercicios --- */
+function openTemplate(id){
+  const t = TEMPLATES.find(x=>x.id===id); if (!t) return;
+  const saved = S.routines.some(r=>r.tpl===t.id);
+  openSheet(t.name, `<p class="note" style="margin:0">${esc(t.sub)}</p>
+    <div class="list">${t.ex.map(([n,ss,r])=>`<button class="li" data-act="ex-info" data-name="${esc(n)}" data-from="tpl"><span class="n"><b>${esc(n)}</b><small>${muscleOf(n)} · ${ss} series × ${esc(r)}</small></span><span class="prof-ch" aria-hidden="true">›</span></button>`).join("")}</div>
+    <p class="note" style="margin:0">Toca un ejercicio para ver cómo se hace. Descansa 1:30-3 min en los básicos y 1 min en los de aislamiento.</p>
+    <button class="btn" data-act="tpl-start" data-id="${t.id}">Empezar ahora</button>
+    <button class="btn soft" data-act="tpl-save" data-id="${t.id}" ${saved?"disabled":""}>${saved?"✓ Ya está en tus rutinas":"Guardar en mis rutinas"}</button>`);
+}
+let exlibM = "";
+function openExLib(m){
+  if (m != null) exlibM = m;
+  const names = Object.keys(EXD).filter(n=>!exlibM || muscleOf(n)===exlibM).sort((a,b)=>MUSCLES.indexOf(muscleOf(a))-MUSCLES.indexOf(muscleOf(b)) || EXD[a].l-EXD[b].l);
+  openSheet("Biblioteca de ejercicios", `<p class="note" style="margin:0">Elige un ejercicio para ver cómo se hace, el error típico y las series recomendadas.</p>
+    <div class="chips">${["", ...MUSCLES.slice(0,-1)].map(x=>`<button class="chip" data-act="exlib-open" data-m="${x}" aria-pressed="${exlibM===x}">${x||"Todos"}</button>`).join("")}</div>
+    <div class="list">${names.map(n=>{ const X = EXD[n]; return `<button class="li" data-act="ex-info" data-name="${esc(n)}" data-from="ejlib"><span class="n"><b>${esc(n)}</b><small>${muscleOf(n)} · ${esc(X.e)} · ${LVL[X.l]}</small></span><span class="prof-ch" aria-hidden="true">›</span></button>`; }).join("")}</div>`);
+}
+
 /* --- editor de rutinas --- */
 let routineDraft = null;
 function openRoutineEditor(){
@@ -1845,9 +1868,13 @@ function openExInfo(name, from){
     : `<div class="vid-empty">Aún no hay vídeo para este ejercicio.${assets?"<br>Sube uno tuyo o un GIF de la técnica.":""}</div>`;
   let all = []; for (const w of S.workouts) for (const e of w.exercises) if (e.name===name) all.push(...e.sets);
   const best = all.length ? Math.max(...all.map(s=>+s.kg||0)) : null, rm = all.length ? Math.max(...all.map(s=>e1rm(+s.kg||0,+s.reps||0))) : null;
-  openSheet(name, `${from==="picker"||from==="lib"?`<button class="link" data-act="ex-info-back" style="align-self:flex-start">‹ Volver a ${from==="lib"?"mis ejercicios":"la lista"}</button>`:""}
+  const X = EXD[name];
+  openSheet(name, `${from==="picker"||from==="lib"?`<button class="link" data-act="ex-info-back" style="align-self:flex-start">‹ Volver a ${from==="lib"?"mis ejercicios":"la lista"}</button>`:from==="ejlib"?`<button class="link" data-act="exlib-open" style="align-self:flex-start">‹ Volver a la biblioteca</button>`:""}
     ${media}
-    <span class="note">${muscleOf(name)}</span>
+    <span class="note">${muscleOf(name)}${X?` · ${esc(X.e)} · ${LVL[X.l]}`:""}</span>
+    ${X?`<div class="card exd"><h4>Cómo se hace</h4><ol>${X.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>
+      <p class="exd-x"><b>Error típico:</b> ${esc(X.x)}</p><p class="exd-r"><b>Recomendado:</b> ${esc(X.r)}</p></div>`:""}
+    ${from==="ejlib"||from==="tpl"?(S.active?`<button class="btn" data-act="gx-add" data-name="${esc(name)}">+ Añadir a mi entreno de ahora</button>`:`<button class="btn" data-act="gx-start" data-name="${esc(name)}">Empezar entreno con este ejercicio</button>`):""}
     ${(()=>{ if (!STD[name]) return ""; const D = gymData(), r = D.ex[name]; if (!r) return `<div class="card gx-rank"><span class="note">Haz una serie con peso de este ejercicio para ver tu rango.</span></div>`; const t = tierOf(r.score);
       return `<div class="card gx-rank">${badge(t,44)}<div><b>${t.label}</b><small class="note">${fmt(t.points)} puntos · ${esc(gymTarget(name, r.score, D))}</small><div class="gh-bar" style="--tc:${t.color}"><i style="width:${Math.round(t.pct*100)}%"></i></div></div></div>`; })()}
     <a class="btn ${m?"ghost":""} yt" href="${yt}" target="_blank" rel="noopener">Ver técnica en YouTube ↗</a>
@@ -2554,6 +2581,13 @@ document.addEventListener("click", e => {
     case "tab": if (el.dataset.tab === "profile") profSec = null; tab = el.dataset.tab; closeSheet(); render(); scrollTo(0,0); break;
     case "close": closeSheet(); break;
     /* entreno */
+    case "tpl-open": openTemplate(el.dataset.id); break;
+    case "tpl-start": { const t = TEMPLATES.find(x=>x.id===el.dataset.id); if (!t) break; closeSheet(); startWorkout(t.name, t.ex.map(([n,ss,r])=>{ const pv = prevFor(n); return {name:n, reps:r, sets:blankSets(ss, pv?.map(x=>x.t))}; })); break; }
+    case "tpl-save": { const t = TEMPLATES.find(x=>x.id===el.dataset.id); if (!t) break; if (S.routines.some(r=>r.tpl===t.id)){ el.textContent = "✓ Ya está en tus rutinas"; break; }
+      put("routines", {list:[...S.routines, {id:rid(), name:t.name, tpl:t.id, exercises:t.ex.map(([n,ss,r])=>({name:n, sets:ss, reps:r}))}]}); el.textContent = "✓ Guardada en tus rutinas"; el.disabled = true; break; }
+    case "exlib-open": openExLib(el.dataset.m); break;
+    case "gx-add": { const n = el.dataset.name, pv = prevFor(n); if (!S.active) break; S.active.exercises.push({name:n, rest:restFor(n), sets:blankSets(pv?pv.length:3, pv?.map(x=>x.t))}); closeSheet(); saveActive(); tab = "train"; render(); break; }
+    case "gx-start": { const n = el.dataset.name, pv = prevFor(n); closeSheet(); startWorkout(n, [{name:n, sets:blankSets(pv?pv.length:3, pv?.map(x=>x.t))}]); break; }
     case "start-empty": startWorkout("Entreno "+(["de domingo","de lunes","de martes","de miércoles","de jueves","de viernes","de sábado"][new Date().getDay()]), []); break;
     case "start-routine": { const r = S.routines.find(x=>x.id===el.dataset.id); if (r) startWorkout(r.name, r.exercises.map(x=>{ const p = prevFor(x.name); return {name:x.name, reps:x.reps, sets:blankSets(x.sets, p?.map(s=>s.t))}; })); break; }
     case "repeat-workout": { const w = S.workouts.find(x=>x.id===el.dataset.id); closeSheet(); if (w) startWorkout(w.title, w.exercises.map(x=>({name:x.name, sets:blankSets(x.sets.length, x.sets.map(s=>s.t))}))); break; }

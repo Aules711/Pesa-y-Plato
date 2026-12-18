@@ -1172,3 +1172,12 @@ nav.tabbar{background:var(--nav);border:0;border-radius:24px;padding:8px;box-sha
 .xl-ev{font-size:13px;font-weight:600}.xl-ev.ok{color:var(--ok)}.xl-ev.warn{color:var(--warn)}.xl-ev.miss{color:var(--danger)}
 .xl-ev.big{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--surface2)}
 .xl-ev.big b{font-size:28px;font-weight:800}
+
+/* ================= Gym: ejemplos y biblioteca ================= */
+.gx-ex{gap:12px}
+.tpl-row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;margin:0 -4px}
+.tpl{flex:0 0 160px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;text-align:left;border:0;border-radius:18px;padding:12px;background:var(--surface2);color:var(--ink);font:inherit;cursor:pointer;min-height:104px}
+.tpl:nth-child(3n+1){background:var(--chip-p)}.tpl:nth-child(3n+2){background:var(--chip-c)}.tpl:nth-child(3n){background:var(--chip-f)}
+.tpl b{font-size:15px;font-weight:800}.tpl small{font-size:12px;color:var(--ink);opacity:.75}.tpl .note{margin-top:auto;font-size:11.5px}
+.exd{gap:8px}.exd h4{margin:0;font-size:15px;font-weight:800}.exd ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.exd p{margin:0;font-size:13.5px}.exd-x{color:var(--warn)}
