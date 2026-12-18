@@ -1181,3 +1181,12 @@ nav.tabbar{background:var(--nav);border:0;border-radius:24px;padding:8px;box-sha
 .tpl b{font-size:15px;font-weight:800}.tpl small{font-size:12px;color:var(--ink);opacity:.75}.tpl .note{margin-top:auto;font-size:11.5px}
 .exd{gap:8px}.exd h4{margin:0;font-size:15px;font-weight:800}.exd ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .exd p{margin:0;font-size:13.5px}.exd-x{color:var(--warn)}
+
+/* ================= Admin: uso de la app ================= */
+.adm-use{grid-column:1/-1;gap:10px}
+.adm-bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:120px}
+.adm-bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.adm-bar i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:var(--accent)}
+.adm-bar span{font-size:10.5px;font-weight:700}.adm-bar small{font-size:10px;color:var(--muted)}
+.adm-use-l{display:flex;align-items:center;gap:6px}
+.adm-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--line)}.adm-dot.on{background:#16A34A}.adm-dot.mid{background:#E5A50A}.adm-dot.off{background:#C9C3DE}

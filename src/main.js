@@ -2176,7 +2176,7 @@ function adminSection(){
 }
 async function loadAdmin(){
   adm.loading = true;
-  try { const r = await callAdmin("list"); adm.users = r.users; adm.err = null; adm.noTable = !!r.noTable; }
+  try { const r = await callAdmin("list"); adm.users = r.users; adm.daily = r.daily || {}; adm.err = null; adm.noTable = !!r.noTable; }
   catch(e){ adm.err = e.code==="wrong_key" ? "En Vercel, SUPABASE_SERVICE_ROLE_KEY tiene la clave pública (publishable/anon). Tiene que ser la SECRETA: en Supabase › Project Settings › API Keys, la «secret» (sb_secret_…) o la «service_role» de Legacy API Keys. Cámbiala y haz Redeploy."
     : e.code==="not_granted" ? "Tu sesión ha caducado: cierra sesión y vuelve a entrar."
     : e.code==="supabase" ? `Supabase ha rechazado la clave secreta (${e.detail || "error " + e.status}). Revisa que en Vercel SUPABASE_SERVICE_ROLE_KEY sea la clave secreta completa, sin espacios, y haz Redeploy.`
@@ -2188,12 +2188,20 @@ function drawAdmin(){
   if (adm.err){ L.innerHTML = `<p class="msg">${esc(adm.err)}</p>`; $("admStats").innerHTML = ""; return; }
   if (!adm.users){ return; }
   const U = adm.users, week = addDays(today(), -7), nAct = U.filter(u => premOn(u.premium)).length, nNew = U.filter(u => (u.created||"").slice(0,10) >= week).length;
-  $("admStats").innerHTML = [["Usuarios", U.length], ["Con Premium", nAct], ["Nuevos (7 días)", nNew]].map(([l,v]) => `<div class="card adm-st"><b>${fmt(v)}</b><span>${l}</span></div>`).join("");
-  $("admF").innerHTML = [["all","Todos"],["on","Con Premium"],["off","Sin Premium"]].map(([k,l]) => `<button class="chip" data-act="adm-f" data-f="${k}" aria-pressed="${adm.f===k}">${l}</button>`).join("");
+  const la = u => u.use?.lastAct || "", t0 = today(), a1 = U.filter(u => la(u) >= t0).length, a7 = U.filter(u => la(u) > week).length, a30 = U.filter(u => u.use?.d30).length;
+  const old = U.filter(u => (u.created||"").slice(0,10) <= week), ret = old.length ? Math.round(old.filter(u => la(u) > week).length / old.length * 100) : null;
+  $("admStats").innerHTML = [["Usuarios", U.length], ["Con Premium", nAct], ["Nuevos (7 días)", nNew], ["Usan la app hoy", a1], ["Activos 7 días", a7], ["Activos 30 días", a30]].map(([l,v]) => `<div class="card adm-st"><b>${fmt(v)}</b><span>${l}</span></div>`).join("")
+    + (()=>{ const days = Array.from({length:14}, (_, i) => addDays(t0, i - 13)), vals = days.map(d => adm.daily?.[d] || 0), mx = Math.max(1, ...vals);
+      return `<div class="card adm-use"><div class="top"><h3>Personas que usan la app cada día</h3><span class="note">${ret != null ? `Siguen usándola: ${ret} %` : ""}</span></div>
+        <div class="adm-bars">${days.map((d, i) => `<div class="adm-bar" title="${dayLabel(d)}: ${vals[i]}"><span>${vals[i] || ""}</span><i style="height:${Math.max(3, vals[i] / mx * 100)}%"></i><small>${parseDay(d).getDate()}</small></div>`).join("")}</div>
+        <p class="note" style="margin:0">Cuenta a quien apunta comidas o entrenos ese día. «Siguen usándola»: de los que se dieron de alta hace más de 7 días, cuántos la han usado esta semana.</p></div>`; })();
+  $("admF").innerHTML = [["all","Todos"],["act","Activos (7 días)"],["idle","Inactivos"],["on","Con Premium"],["off","Sin Premium"]].map(([k,l]) => `<button class="chip" data-act="adm-f" data-f="${k}" aria-pressed="${adm.f===k}">${l}</button>`).join("");
   const q = adm.q.trim().toLowerCase();
-  const list = U.filter(u => (!q || (u.email||"").toLowerCase().includes(q)) && (adm.f==="all" || (adm.f==="on") === !!premOn(u.premium)));
+  const list = U.filter(u => (!q || (u.email||"").toLowerCase().includes(q)) && (adm.f==="all" || (adm.f==="act" ? la(u) > week : adm.f==="idle" ? !(la(u) > week) : (adm.f==="on") === !!premOn(u.premium))));
+  const useTxt = u => { const l = la(u); if (!l) return `<span class="adm-dot off"></span>No ha apuntado nada en 30 días`; const n = Math.round((parseDay(t0) - parseDay(l)) / 864e5);
+    return `<span class="adm-dot ${n <= 1 ? "on" : n <= 7 ? "mid" : "off"}"></span>${n === 0 ? "Activo hoy" : n === 1 ? "Activo ayer" : `Activo hace ${n} días`} · ${u.use.d30} día${u.use.d30 === 1 ? "" : "s"} en 30 d (${u.use.food30} con comidas, ${u.use.gym30} con entrenos)`; };
   L.innerHTML = (adm.noTable ? `<p class="msg">Falta crear la tabla de Premium: ejecuta supabase/premium.sql en Supabase › SQL Editor. Hasta entonces no podrás dar Premium.</p>` : "") + `<div class="list">${list.slice(0,300).map(u => { const P = u.premium, on = premOn(P);
-    return `<div class="adm-u"><div class="n"><b>${esc(u.email)}</b><small>${on ? (P.until ? `⭐ Premium hasta el ${longDay(P.until)}` : "⭐ Premium para siempre 🎁") : P ? `Caducó el ${longDay(P.until)}` : "Sin Premium"} · alta ${u.created ? longDay(u.created.slice(0,10)) : "—"}${u.last ? ` · última vez ${longDay(u.last.slice(0,10))}` : ""}</small></div>
+    return `<div class="adm-u"><div class="n"><b>${esc(u.email)}</b><small>${on ? (P.until ? `⭐ Premium hasta el ${longDay(P.until)}` : "⭐ Premium para siempre 🎁") : P ? `Caducó el ${longDay(P.until)}` : "Sin Premium"} · alta ${u.created ? longDay(u.created.slice(0,10)) : "—"}${u.last ? ` · último acceso ${longDay(u.last.slice(0,10))}` : ""}</small><small class="adm-use-l">${useTxt(u)}</small></div>
       <div class="adm-b"><button class="btn soft" data-act="adm-grant" data-id="${esc(u.id)}" data-m="1">+1 mes</button>${P?.until===null && on ? "" : `<button class="btn ghost" data-act="adm-gift" data-id="${esc(u.id)}">Regalar</button>`}${P?`<button class="btn danger" data-act="adm-revoke" data-id="${esc(u.id)}">Quitar</button>`:""}</div></div>`; }).join("") || `<div class="li note">Nadie con ese filtro.</div>`}</div>`;
 }
 async function admDo(action, body, btn){

@@ -35,8 +35,19 @@ export default async function handler(req, res) {
       let prem = [], noTable = false;
       try { prem = await sb.call(`/rest/v1/premium?select=*`); } catch (e) { noTable = true; }
       const P = Object.fromEntries((prem || []).map((p) => [p.user_id, p]));
-      return res.status(200).json({ noTable, users: users.map((u) => ({ id: u.id, email: u.email, created: u.created_at, last: u.last_sign_in_at,
-        premium: P[u.id] ? { until: P[u.id].until, note: P[u.id].note } : null })).sort((a, b) => (b.created || "").localeCompare(a.created || "")) });
+      // uso real de la app: días con comidas apuntadas (d-AAAA-MM-DD) y entrenos (w-…) de los últimos 30 días
+      const from = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10), act = {}, mark = (uid, day, k) => {
+        if (!uid || !day || day < from) return; const a = (act[uid] ||= { days: new Set(), food: new Set(), gym: new Set() }); a.days.add(day); a[k].add(day); };
+      const pages = async (q) => { const out = []; for (let off = 0; off < 50000; off += 1000) {
+        const rows = await sb.call(`/rest/v1/docs?${q}`, { headers: { Range: `${off}-${off + 999}`, "Range-Unit": "items" } }).catch(() => null);
+        if (!rows?.length) break; out.push(...rows); if (rows.length < 1000) break; } return out; };
+      for (const r of await pages(`select=user_id,id&id=gte.d-${from}&id=lte.d-9999`)) mark(r.user_id, r.id.slice(2, 12), "food");
+      for (const r of await pages(`select=user_id,s:data->start&id=like.w-*`)) if (+r.s) mark(r.user_id, new Date(+r.s).toISOString().slice(0, 10), "gym");
+      const daily = {}; for (const a of Object.values(act)) for (const d of a.days) daily[d] = (daily[d] || 0) + 1;
+      return res.status(200).json({ noTable, daily, users: users.map((u) => { const a = act[u.id], days = a ? [...a.days].sort() : [];
+        return { id: u.id, email: u.email, created: u.created_at, last: u.last_sign_in_at,
+          use: { lastAct: days.at(-1) || null, d30: days.length, food30: a?.food.size || 0, gym30: a?.gym.size || 0 },
+          premium: P[u.id] ? { until: P[u.id].until, note: P[u.id].note } : null }; }).sort((a, b) => (b.created || "").localeCompare(a.created || "")) });
     }
 
     if (action === "grant" || action === "revoke") {
